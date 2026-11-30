@@ -312,7 +312,7 @@ class GuitarBalanceExcel
         $xfs='';foreach($spec as [$n,$f,$fi,$b,$a,$wrap])$xfs.='<xf numFmtId="'.$n.'" fontId="'.$f.'" fillId="'.$fi.'" borderId="'.$b.'" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="'.$a.'" vertical="center" wrapText="'.$wrap.'"/></xf>';
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="'.count($fmt).'">'.$nums.'</numFmts>'.$fonts.$fills.$border.'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'.count($spec).'">'.$xfs.'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     }
-    // Q018 remains one row per SO and production period. Never merge by PO alone.
+    // One row per customer P/O and production month; blank P/O stays separate by SO.
     private function productionModel(array $detailRows,array $selected,array $byMonth): array {
         $keys=['AG Order','AG PO Amt','EG Order','EG PO Amt','AG Balance','EG Balance'];
         $indices=[0,1,2,3,4,6]; // Q012 model order and balance quantities
@@ -324,8 +324,12 @@ class GuitarBalanceExcel
             $k=sprintf('%04d-%02d',(int)$y,(int)$m);
             if(!isset($selected[$k])) throw new RuntimeException('Production orders returned a period outside the selection.');
             $so=(string)($d['SO_Number']??'');
-            if(trim($so)===''||isset($seen[$k][$so])) throw new RuntimeException('Missing or duplicate production sales order.');
-            $seen[$k][$so]=true;
+            $account=(string)($d['Account_ID']??'');
+            $po=trim((string)($d['P/O']??''));
+            if(trim($so)===''||$account==='') throw new RuntimeException('Missing production order identity.');
+            $key=serialize([$account,$po,$po===''?$so:'']);
+            if(isset($seen[$k][$key])) throw new RuntimeException('Duplicate production customer P/O in selected month.');
+            $seen[$k][$key]=true;
             foreach($keys as $i=>$field) $totals[$k][$i]+=self::num($d,$field);
             if(abs(self::num($d,'Total Amount')-self::num($d,'AG PO Amt')-self::num($d,'EG PO Amt'))>0.0001)
                 throw new RuntimeException('Invalid production order total amount.');
