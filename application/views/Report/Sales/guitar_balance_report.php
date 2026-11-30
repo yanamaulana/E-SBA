@@ -25,10 +25,6 @@
                                     </div>
                                 </div>
                             <?php endforeach; ?>
-                            <div class="row mb-6">
-                                <label class="col-sm-2 col-form-label-sm col-form-label">Currency :</label>
-                                <div class="col-sm-5"><div class="form-control form-control-sm bg-light" aria-label="Currency">USD</div></div>
-                            </div>
                             <div class="row">
                                 <div class="col-sm-10 offset-sm-2 text-muted fs-7">
                                     Select a production period of 1 to 120 months. Downloads retrieve current ERP data using the selected filters.

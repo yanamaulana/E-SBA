@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Guitar Order Balance Summary</title>
+    <link rel="shortcut icon" href="<?= base_url() ?>assets/E-SBA_assets/web-logo/favicon.ico" />
     <style>
         * { box-sizing: border-box; }
         body { margin: 20px; font: 13px Arial, sans-serif; color: #181c32; background: #fff; }
