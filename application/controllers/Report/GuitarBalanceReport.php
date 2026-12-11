@@ -70,6 +70,10 @@ class GuitarBalanceReport extends CI_Controller
         if ($query === false) { show_error('Unable to generate the report.', 500); return; }
         $months = $query->result_array();
         if (count($months) !== $count) { show_error('Unexpected number of report months.', 500); return; }
+        if (!$this->currencyRowsValid($months)) {
+            show_error('Missing, ambiguous or invalid ERP exchange rate. Check the sales order currency and SO date before generating the report.', 500);
+            return;
+        }
         $rows = $this->guitarbalanceworkbook->makeRows($months);
         $generated = date('Y-m-d H:i:s');
         $period = sprintf('%04d-%02d to %04d-%02d', $from_year, $from_month, $to_year, $to_month);
@@ -100,6 +104,10 @@ class GuitarBalanceReport extends CI_Controller
                     $buyerError = 'Unable to generate the buyer summary.';
                 } else {
                     $buyerRows = $buyerQuery->result_array();
+                    if (!$this->currencyRowsValid($buyerRows)) {
+                        $buyerError = 'Buyer summary contains missing, ambiguous or invalid ERP exchange rates.';
+                        $buyerRows = [];
+                    }
                 }
             } catch (\Throwable $e) {
                 $buyerError = 'Unable to generate the buyer summary.';
@@ -135,6 +143,10 @@ class GuitarBalanceReport extends CI_Controller
                     $productionOrderError = 'Unable to generate production orders.';
                 } else {
                     $productionOrderRows = $productionOrderQuery->result_array();
+                    if (!$this->currencyRowsValid($productionOrderRows)) {
+                        $productionOrderError = 'Production orders contain missing, ambiguous or invalid ERP exchange rates.';
+                        $productionOrderRows = [];
+                    }
                 }
             } catch (\Throwable $e) {
                 $productionOrderError = 'Unable to generate production orders.';
@@ -187,6 +199,18 @@ class GuitarBalanceReport extends CI_Controller
             'productionOrderRows' => $productionOrderRows,
             'productionOrderError' => $productionOrderError
         ]);
+    }
+
+    // Do not display or export partially converted totals, including mixed SQL versions.
+    private function currencyRowsValid(array $rows): bool
+    {
+        foreach ($rows as $row) {
+            if (!isset($row['CurrencyErrorRows']) || !is_numeric($row['CurrencyErrorRows']) ||
+                (float) $row['CurrencyErrorRows'] != 0.0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function renderReport(array $data)
